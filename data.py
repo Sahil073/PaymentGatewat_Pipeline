@@ -1,6 +1,6 @@
 import numpy as np, pandas as pd
 from pathlib import Path
-from .config import *
+from config import *
 
 def load_ieee(data_dir):
     d = Path(data_dir)
@@ -13,6 +13,9 @@ def load_ieee(data_dir):
 def prepare(df):
     """Sort strictly by time. Everything downstream relies on row order = time order."""
     df = df.sort_values("TransactionDT", kind="stable").reset_index(drop=True)
+    for entity in ENTITIES:
+        if entity not in df:
+            df[entity] = np.nan
     df["day"] = df["TransactionDT"] / DAY
     df["hour"] = (df["TransactionDT"] % DAY) / 3600.0
     df["log_amt"] = np.log1p(df["TransactionAmt"])
@@ -36,9 +39,9 @@ def encode_categoricals(df, fit_mask):
             enc.append(c + "_enc")
     return df, enc
 
-def select_features(df, enc_cols, max_numeric=120):
+def select_features(df, enc_cols, fit_mask, max_numeric=120):
     num = [c for c in df.columns
            if pd.api.types.is_numeric_dtype(df[c]) and c not in ID_COLS and c not in NOT_FEATURES
            and not c.endswith("_enc")]
-    num = sorted(num, key=lambda c: -df[c].notna().mean())[:max_numeric]
+    num = sorted(num, key=lambda c: -df.loc[fit_mask, c].notna().mean())[:max_numeric]
     return num + enc_cols

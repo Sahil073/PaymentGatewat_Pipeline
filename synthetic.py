@@ -1,7 +1,7 @@
 """IEEE-CIS-shaped synthetic data (fraud rings + a regime change at day ~115).
 Only for testing the pipeline. Numbers on this data are NOT research results."""
 import numpy as np, pandas as pd
-from .config import DAY
+from config import DAY
 
 def make_synthetic(n=60000, days=180, seed=0, fraud_rate=0.035):
     rng = np.random.default_rng(seed)
