@@ -111,7 +111,8 @@ def run(args):
     drift_args = (make_shifted, t, y, shifted_X, monitored, all_names, cutoff, end)
     fixed, _ = drift_triggered_run(*drift_args, delay_days=7, seed=args.seed, use_trigger=False)
     adaptive, events = drift_triggered_run(*drift_args, delay_days=7, seed=args.seed)
-    drift = detection_summary(fixed, shift_day)
+    weekly_drift = fixed.rename(columns={"flagged": "drift"})
+    drift = detection_summary(weekly_drift, shift_day)
     drift = {key: None if pd.isna(value) else value for key, value in drift.items()}
     comparison = pd.concat([fixed.assign(strategy="fixed"), adaptive.assign(strategy="drift_triggered")])
 
@@ -144,7 +145,7 @@ def run(args):
     leakage_check(frame, y, train, trees).to_csv(out / "leakage_check.csv", index=False)
     pd.concat(runs).to_csv(out / "delay_runs.csv", index=False)
     pd.concat(summaries).to_csv(out / "delay_summary.csv", index=False)
-    fixed.to_csv(out / "drift_weekly_injected.csv", index=False)
+    weekly_drift.to_csv(out / "drift_weekly_injected.csv", index=False)
     write_json(out / "drift_detection_summary.json", drift)
     comparison.to_csv(out / "drift_retrain_comparison.csv", index=False)
     events.to_csv(out / "drift_retrain_events.csv", index=False)
