@@ -1,7 +1,7 @@
 """Label-free drift monitoring (PSI) + drift-triggered retraining + injected-shift test."""
 import numpy as np, pandas as pd
-from .config import *
-from .metrics import pr_auc
+from config import *
+from metrics import pr_auc
 
 def psi(ref, cur, bins=10):
     ref = ref[~np.isnan(ref)]; cur = cur[~np.isnan(cur)]
@@ -36,7 +36,7 @@ def weekly_psi(t, scores, X, feat_names, monitor_idx, ref_mask, start, end, step
         ps = np.nan_to_num(np.array(ps), nan=0.0)
         k = int(np.argmax(ps))
         rows.append(dict(week_start_day=s / DAY, psi_score=p_score, psi_max_feature=float(ps[k]),
-                         top_feature=feat_names[monitor_idx[k]], drift=bool(max(p_score, ps[k]) > PSI_THRESHOLD)))
+                         top_feature=feat_names[monitor_idx[k]], drift=bool(max(0 if np.isnan(p_score) else p_score, ps[k]) > PSI_THRESHOLD)))
     return pd.DataFrame(rows)
 
 def detection_summary(weekly, shift_day):
@@ -71,7 +71,7 @@ def drift_triggered_run(make_model, t, y, X, monitor_idx, feat_names, cutoff, en
                 ref = (t > nxt - 14 * DAY) & (t <= nxt)       # new reference = most recent known window
                 ref_scores = model.predict(np.where(ref)[0])
                 events.append(dict(retrained_before_day=nxt / DAY, n_train=int(len(tr))))
-    return pd.DataFrame(out), pd.DataFrame(events)
+    return pd.DataFrame(out), pd.DataFrame(events, columns=['retrained_before_day', 'n_train'])
 
 def usable_idx(t, now, delay_days):
     return np.where(t + delay_days * DAY <= now)[0]

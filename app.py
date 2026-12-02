@@ -11,7 +11,7 @@ if not (R / "delay_summary.csv").exists():
     st.error("No results yet. Run:  python run_all.py --synthetic --quick   (or point --data-dir at IEEE-CIS)")
     st.stop()
 
-info = json.load(open(R / "data_summary.json"))
+info = json.loads((R / "data_summary.json").read_text(encoding="utf-8"))
 if info.get("synthetic"):
     st.warning("These results come from SYNTHETIC data used to test the pipeline. They are not research results.")
 
@@ -25,7 +25,7 @@ if page == "Overview":
     st.dataframe(pd.read_csv(R / "model_metrics_delay0.csv").round(3), hide_index=True)
     st.subheader("Leakage check: random shuffle vs time-ordered split")
     leak = pd.read_csv(R / "leakage_check.csv"); st.dataframe(leak.round(3), hide_index=True)
-    st.caption("The gap is the optimism a random split adds. All other results use the time-ordered split.")
+    st.caption("The gap shows how the evaluation changes when transactions are shuffled.")
 
 elif page == "Label delay":
     s = pd.read_csv(R / "delay_summary.csv")
@@ -38,7 +38,7 @@ elif page == "Label delay":
                "Ratio CI = bootstrap over test rows (first seed). Delay is simulated: IEEE-CIS has no chargeback dates.")
 
 elif page == "Drift":
-    w = pd.read_csv(R / "drift_weekly_injected.csv"); d = json.load(open(R / "drift_detection_summary.json"))
+    w = pd.read_csv(R / "drift_weekly_injected.csv"); d = json.loads((R / "drift_detection_summary.json").read_text(encoding="utf-8"))
     c = st.columns(3); c[0].metric("Injected shift (day)", f"{d['shift_day']:.0f}")
     c[1].metric("Detection lag (days)", "none" if pd.isna(d["detection_lag_days"]) else f"{d['detection_lag_days']:.0f}")
     c[2].metric("False-alarm rate (pre-shift)", f"{d['false_alarm_rate']:.0%}")
@@ -52,10 +52,10 @@ elif page == "Drift":
     st.write("Retraining events:"); st.dataframe(ev, hide_index=True)
 
 else:
-    ex = json.load(open(R / "explanations.json"))
-    st.subheader("Highest-risk transactions in the test window")
+    ex = json.loads((R / "explanations.json").read_text(encoding="utf-8"))
+    st.subheader("Highest-risk transactions scored by the initial graph XGBoost model")
     pick = st.selectbox("Transaction", ex, format_func=lambda e: f"ID {e['TransactionID']}  |  score {e['score']:.2f}  |  actual: {'FRAUD' if e['true_label'] else 'genuine'}")
     st.write("**Reason (feature attribution):**", pick["shap_reason"])
     if pick.get("attention_reason"):
         st.write("**Graph context (attention):**", pick["attention_reason"])
-    st.caption("Reasons come from TreeSHAP contributions; attention text appears when the temporal GNN is enabled.")
+    st.caption("TreeSHAP explains the displayed XGBoost score. The optional graph context comes from the separate temporal GNN.")

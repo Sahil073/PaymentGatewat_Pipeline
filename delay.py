@@ -1,8 +1,8 @@
 """Delayed-label experiment. A training row is usable at time `now` only if t + delay <= now.
 The test window and the retraining schedule are IDENTICAL for every delay, so only label freshness changes."""
 import numpy as np, pandas as pd
-from .config import *
-from .metrics import pr_auc, bootstrap_ratio
+from config import *
+from metrics import pr_auc, bootstrap_ratio
 
 def usable_rows(t, now, delay_days):
     return np.where(t + delay_days * DAY <= now)[0]

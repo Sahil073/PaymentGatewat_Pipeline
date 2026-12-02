@@ -33,18 +33,14 @@ def reason_text(names, values, contribs, score, top=3, dec=None):
         s += "Lowered by: " + "; ".join(p for p, _ in downs) + "."
     return s
 
-def attention_text(ent_names, att, nbr_rows, nbr_dt, top=1):
-    """att/nbr_rows/nbr_dt: arrays (E,K). Describes the entity whose neighbours drew the most attention."""
-    best = None
+def attention_text(ent_names, att, nbr_rows, nbr_dt):
+    """Report the highest-weight neighbor within each available entity type."""
+    context = []
     for e, name in enumerate(ent_names):
-        valid = nbr_rows[e] >= 0
-        if not valid.any():
-            continue
-        w = att[e][valid].sum()
-        if best is None or w > best[0]:
-            best = (w, e, int(valid.sum()), float(np.expm1(nbr_dt[e][valid].min())))
-    if best is None:
-        return "No related earlier activity found."
-    _, e, k, secs = best
-    return (f"Most influential context: {k} earlier transactions on the same {ENT_WORDS.get(ent_names[e], ent_names[e])}, "
-            f"the latest {secs/60:.0f} minutes before this one.")
+        valid = np.flatnonzero(nbr_rows[e] >= 0)
+        if valid.size:
+            neighbor = valid[np.argmax(att[e, valid])]
+            minutes = np.expm1(nbr_dt[e, neighbor]) / 60
+            entity = ENT_WORDS.get(name, name)
+            context.append(f"{entity}: highest-attention match was {minutes:.1f} minutes earlier")
+    return ". ".join(context) + "." if context else "No related earlier activity found."

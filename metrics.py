@@ -1,6 +1,6 @@
 import numpy as np
 from sklearn.metrics import average_precision_score, precision_score, recall_score, f1_score
-from .config import ALERT_RATE
+from config import ALERT_RATE
 
 def pr_auc(y, s):
     return float(average_precision_score(y, s))
@@ -9,8 +9,8 @@ def evaluate(y, s, alert_rate=ALERT_RATE):
     """PR-AUC plus precision/recall/F1 at a fixed alert budget (top x% of scores)."""
     y = np.asarray(y); s = np.asarray(s)
     k = max(1, int(len(s) * alert_rate))
-    thr = np.sort(s)[::-1][k - 1]
-    pred = (s >= thr).astype(int)
+    pred = np.zeros(len(s), dtype=int)
+    pred[np.argsort(-s, kind="stable")[:k]] = 1
     return dict(pr_auc=pr_auc(y, s), precision=precision_score(y, pred, zero_division=0),
                 recall=recall_score(y, pred, zero_division=0), f1=f1_score(y, pred, zero_division=0),
                 fraud_rate=float(y.mean()), n=int(len(y)))

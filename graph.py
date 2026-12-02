@@ -2,7 +2,7 @@
 Nodes = entities, edges = transactions. Every feature uses ONLY earlier events and NEVER labels,
 so it is safe under any label delay."""
 import numpy as np, pandas as pd
-from .config import *
+from config import *
 
 BIG = 2 ** 32
 

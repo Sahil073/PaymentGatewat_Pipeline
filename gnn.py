@@ -7,7 +7,7 @@ features. Neighbour LABELS are never used, so the model is valid under any label
 Attention weights are kept for explanations."""
 import numpy as np
 import torch, torch.nn as nn
-from .config import *
+from config import *
 
 class TemporalGraphNet(nn.Module):
     def __init__(self, n_feat, n_ent, d=64, dropout=0.2):
